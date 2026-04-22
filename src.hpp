@@ -2,12 +2,8 @@
 #define SRC_HPP
 
 #include <iostream>
-#include <vector>
 #include <algorithm>
-
-class Permutation;
-class Cycle;
-class Transposition;
+#include <utility>
 
 class Permutation {
 public:
@@ -35,22 +31,16 @@ public:
 
     Permutation& operator=(const Permutation& other) {
         if (this != &other) {
+            int* new_mapping = new int[other.n];
+            for (int i = 0; i < other.n; ++i) new_mapping[i] = other.mapping[i];
             delete[] mapping;
             n = other.n;
-            mapping = new int[n];
-            for (int i = 0; i < n; ++i) mapping[i] = other.mapping[i];
+            mapping = new_mapping;
         }
         return *this;
     }
 
     Permutation operator*(const Permutation& other) const {
-        // Assuming this is applied FIRST then other?
-        // Wait, the README says: "注意到两个置换的叠加的作用效果也是一次置换，所以置换是可以作乘法的。"
-        // Usually (f * g)(i) = f(g(i)) or g(f(i)).
-        // "本质上就是将下标为 i 的元素替换为原来数组中下标为 a(i) 的元素。"
-        // If we have array X, apply A: X'[i] = X[A[i]]
-        // Then apply B to X': X''[i] = X'[B[i]] = X[A[B[i]]]
-        // So (A * B)[i] = A[B[i]]
         Permutation res(n);
         for (int i = 0; i < n; ++i) {
             res.mapping[i] = mapping[other.mapping[i]];
@@ -106,28 +96,41 @@ public:
         delete[] elements;
     }
 
+    Cycle& operator=(const Cycle& other) {
+        if (this != &other) {
+            int* new_elements = new int[other.k];
+            for (int i = 0; i < other.k; ++i) new_elements[i] = other.elements[i];
+            delete[] elements;
+            k = other.k;
+            elements = new_elements;
+        }
+        return *this;
+    }
+
     Permutation toPermutation(int n) const {
         Permutation res(n);
-        if (k > 0) {
-            for (int j = 0; j < k; ++j) {
-                res.mapping[elements[j]] = elements[(j + 1) % k];
-            }
+        for (int j = 0; j < k; ++j) {
+            res.mapping[elements[j]] = elements[(j + 1) % k];
         }
         return res;
     }
 
     void apply(int* arr, int n) const {
         if (k <= 1) return;
-        int first_val = arr[elements[0]];
-        for (int j = 0; j < k - 1; ++j) {
-            arr[elements[j]] = arr[elements[j+1]];
+        int* temp_vals = new int[k];
+        for (int i = 0; i < k; ++i) temp_vals[i] = arr[elements[i]];
+        for (int i = 0; i < k; ++i) {
+            arr[elements[i]] = temp_vals[(i + 1) % k];
         }
-        arr[elements[k-1]] = first_val;
-        // Wait, the README says: "若 \exists j, b_j = i 则 a(i) = b_{(j+1) \mod k}，若 \forall j, b_j \neq i 则 a(i) = i"
-        // This means index i is replaced by index b_{(j+1) \mod k}.
-        // So arr_new[i] = arr_old[a(i)].
-        // If i = b_j, then arr_new[b_j] = arr_old[b_{(j+1) \mod k}].
-        // This is exactly what I wrote above.
+        delete[] temp_vals;
+    }
+
+    void print() const {
+        std::cout << "{";
+        for (int i = 0; i < k; ++i) {
+            std::cout << elements[i] << (i == k - 1 ? "" : " ");
+        }
+        std::cout << "}" << std::endl;
     }
 };
 
